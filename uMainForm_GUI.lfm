@@ -7,21 +7,35 @@ object MainForm_GUI: TMainForm_GUI
   ClientHeight = 650
   ClientWidth = 650
   LCLVersion = '2.2.0.4'
+  object LblSrc: TLabel
+    Left = 20
+    Height = 17
+    Top = 14
+    Width = 120
+    Caption = 'Select Source File'
+  end
   object EdSrc: TFileNameEdit
     Left = 20
     Height = 23
-    Top = 40
+    Top = 34
     Width = 610
     Filter = 'WAV Files|*.wav'
-    Caption = 'Select Source File'
+    DialogTitle = 'Select Source File'
+  end
+  object LblIR: TLabel
+    Left = 20
+    Height = 17
+    Top = 62
+    Width = 220
+    Caption = 'Select Impulse Response (Optional)'
   end
   object EdIR: TFileNameEdit
     Left = 20
     Height = 23
-    Top = 80
+    Top = 82
     Width = 610
     Filter = 'WAV Files|*.wav'
-    Caption = 'Select Impulse Response (Optional)'
+    DialogTitle = 'Select Impulse Response (Optional)'
   end
   object EdOut: TEdit
     Left = 20

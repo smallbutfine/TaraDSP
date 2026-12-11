@@ -10,7 +10,9 @@ uses
 type
   TMainForm_GUI = class(TForm)
     BtnRun: TButton;
+    LblSrc: TLabel;
     EdSrc: TFileNameEdit;
+    LblIR: TLabel;
     EdIR: TFileNameEdit;
     EdOut: TEdit;
     BtnSelectOut: TButton;
