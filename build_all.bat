@@ -25,6 +25,16 @@ if not defined ISCC (
     if not exist "!ISCC!" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 )
 if not defined TAR set "TAR=tar"
+REM --- GNU tar is required for Linux packaging (--mode); the tar.exe in
+REM --- System32 is bsdtar, which rejects --mode. Prefer Git for Windows'
+REM --- GNU tar and put its bin dir on PATH so gzip/cp/rm resolve too
+REM --- (bare tar/gzip/cp/rm are used in the Linux packaging section).
+if not defined GIT_BIN if exist "%ProgramFiles%\Git\usr\bin\tar.exe" set "GIT_BIN=%ProgramFiles%\Git\usr\bin"
+if not defined GIT_BIN if exist "%ProgramFiles(x86)%\Git\usr\bin\tar.exe" set "GIT_BIN=%ProgramFiles(x86)%\Git\usr\bin"
+if defined GIT_BIN (
+    if "%TAR%"=="tar" set "TAR=%GIT_BIN%\tar.exe"
+    set "PATH=%GIT_BIN%;%PATH%"
+)
 set "APP_NAME=TaraDSP"
 set "EXE_FILE=TaraDSP.exe"
 
@@ -135,16 +145,6 @@ if exist "%FPC_DIR%\windres.exe" (
         echo   WARNING: Resource compilation failed
     )
 )
-
-REM --- Generate GUID for Inno Setup ---
-set "VBS_GUID=%TEMP%\get_guid.vbs"
-(
-    echo Set TypeLib = CreateObject("Scriptlet.TypeLib"^)
-    echo WScript.Echo TypeLib.Guid
-) > "%VBS_GUID%"
-for /f "tokens=*" %%i in ('cscript //nologo "%VBS_GUID%"') do set "NEW_GUID=%%i"
-del "%VBS_GUID%" >nul 2>&1
-set "NEW_GUID=%NEW_GUID:~0,38%"
 
 REM --- Verify tools (also used by --check) ---
 call :verify_tools
@@ -451,6 +451,9 @@ if "%T_OS%"=="darwin" (
 ) else if exist "%ROOT%\gui\%APP_NAME%_gui" (
     move /y "%ROOT%\gui\%APP_NAME%_gui" "%TD%\" >nul 2>&1
     echo   moved gui\%APP_NAME%_gui
+) else if exist "%ROOT%\%APP_NAME%_gui" (
+    move /y "%ROOT%\%APP_NAME%_gui" "%TD%\" >nul 2>&1
+    echo   moved %APP_NAME%_gui
 ) else (
     echo   WARNING: %APP_NAME%_gui not found
 )
@@ -512,14 +515,15 @@ if "%T_OS%"=="darwin" (
     REM A bare relative name has no slash and no colon, so both cmd.exe and GNU
     REM tar handle it correctly.
     set "TARBALL=mytmp_%T_NAME%.tar"
-    tar -cf "!TARBALL!" --exclude="%T_NAME%/%APP_NAME%" "%T_NAME%"
+    "%TAR%" -cf "!TARBALL!" --exclude="%T_NAME%/%APP_NAME%" --exclude="%T_NAME%/%APP_NAME%_gui" "%T_NAME%"
     if errorlevel 1 (
         echo   ERROR: tar packaging failed
         popd
         goto :target_failed
     )
-    tar -rf "!TARBALL!" --mode='u=rwx,go=rx' "%T_NAME%/%APP_NAME%" 2>nul
-    if exist "%T_NAME%/libpffft.so" tar -rf "!TARBALL!" --mode='u=rwx,go=rx' "%T_NAME%/libpffft.so"
+    "%TAR%" -rf "!TARBALL!" --mode='u=rwx,go=rx' "%T_NAME%/%APP_NAME%" 2>nul
+    if exist "%T_NAME%/%APP_NAME%_gui" "%TAR%" -rf "!TARBALL!" --mode='u=rwx,go=rx' "%T_NAME%/%APP_NAME%_gui"
+    if exist "%T_NAME%/libpffft.so" "%TAR%" -rf "!TARBALL!" --mode='u=rwx,go=rx' "%T_NAME%/libpffft.so"
     if errorlevel 1 (
         echo   ERROR: tar packaging failed
         rm -f "!TARBALL!"
@@ -549,6 +553,7 @@ if "%T_OS%"=="darwin" (
     if exist "%ISCC%" (
         echo   Copying executables to project root for installer...
         copy /y "%TD%\%APP_NAME%.exe" "%ROOT%\%APP_NAME%.exe" >nul 2>&1
+        copy /y "%TD%\%APP_NAME%_gui.exe" "%ROOT%\%APP_NAME%_gui.exe" >nul 2>&1
         copy /y "%TD%\libpffft.dll" "%ROOT%\libpffft.dll" >nul 2>&1
         echo   Running Inno Setup compiler...
         pushd "%ROOT%\installer"
@@ -557,7 +562,7 @@ if "%T_OS%"=="darwin" (
             popd
             goto :target_failed
         )
-        "%ISCC%" /Q /dMyAppId="%NEW_GUID%" /dMyAppName="%APP_NAME%" /dMyAppVersion="!DETECTED_VERSION!" /dMyExeName="%EXE_FILE%" /dMyAppPublisher="!EXTRACTED_COMPANY!" installer.iss
+        "%ISCC%" /Q /dMyAppName="%APP_NAME%" /dMyAppVersion="!DETECTED_VERSION!" /dMyExeName="%EXE_FILE%" /dMyAppPublisher="!EXTRACTED_COMPANY!" installer.iss
         if errorlevel 1 (
             echo   ERROR: Inno Setup compiler returned error
             popd
@@ -700,8 +705,15 @@ if not exist "%FPC_DIR%\windres.exe" (
     echo ERROR: windres.exe not found at %FPC_DIR%\windres.exe
     set "TOOLS_OK=0"
 )
+REM Linux packaging needs GNU tar (--mode); bsdtar rejects it
+"%TAR%" --version 2>nul | findstr /i /c:"GNU tar" >nul
+if errorlevel 1 (
+    echo ERROR: GNU tar not found via "%TAR%" - Linux packaging needs GNU tar ^(--mode^)
+    echo   Install Git for Windows or set TAR to a GNU tar.exe path.
+    set "TOOLS_OK=0"
+)
 if "%TOOLS_OK%"=="1" (
-    echo Tools OK: fpc, lazbuild, ppcrossx64, ppcrossa64, ppcrossarm, windres
+    echo Tools OK: fpc, lazbuild, ppcrossx64, ppcrossa64, ppcrossarm, windres, GNU tar
     exit /b 0
 )
 exit /b 1

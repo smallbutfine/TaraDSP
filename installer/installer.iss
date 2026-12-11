@@ -1,8 +1,9 @@
 [Setup]
-AppId={{#MyAppId}
+AppId={{08cc9bd5-db28-4d56-9220-03368e21435d}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 DefaultDirName={code:GetPfDir}\{#MyAppName}
+DefaultGroupName={#MyAppName}
 
 OutputBaseFilename={#MyAppName}_Setup_{#MyAppVersion}
 OutputDir=..
@@ -20,11 +21,12 @@ LicenseFile=..\LICENSE
 WizardStyle=modern
 
 [Tasks]
-Name: "clean"; Description: "Clean install (remove the previous version first)"
+Name: "clean"; Description: "Clean install (uninstall previous version first)"
 
 [Files]
 ; TEMPLATE: Adjust the source paths to match your project's executables and assets.
 Source: "..\{#MyAppName}.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\{#MyAppName}_gui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\libpffft.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\Assets\*"; DestDir: "{app}\Assets"; Flags: ignoreversion
 Source: "..\*.ini"; DestDir: "{app}"; Flags: ignoreversion
@@ -34,7 +36,7 @@ Source: "..\NAME"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; TEMPLATE: Adjust the program group name.
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppName}.exe"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppName}_gui.exe"
 
 [Run]
 Filename: "{app}\README.md"; Description: "View README"; Flags: postinstall shellexec skipifsilent unchecked
